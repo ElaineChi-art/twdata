@@ -1,0 +1,16 @@
+{
+  "name": "台股資料平台",
+  "short_name": "台股資料",
+  "description": "每日自動更新的台股公開資料：K 線、三大法人、融資融券、選股器與 JSON API",
+  "lang": "zh-Hant-TW",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#111318",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

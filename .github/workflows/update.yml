@@ -1,0 +1,100 @@
+name: 每日更新資料並發布
+
+on:
+  schedule:
+    # GitHub 用 UTC：14:30 UTC = 台灣 22:30（週一至週五，抓當天股價／法人／融資券）
+    - cron: "30 14 * * 1-5"
+    # 00:30 UTC = 台灣 08:30（週二至週六，補抓前一晚缺的資料、更新估值與營收）
+    - cron: "30 0 * * 2-6"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "往回檢查幾個日曆天"
+        default: "10"
+      max_requests:
+        description: "單次最多請求數（禮貌爬取）"
+        default: "200"
+      revenue_months:
+        description: "月營收往回補幾個月"
+        default: "3"
+  push:
+    branches: [main]
+    paths: ["site/**", "crawler/**", "tools/**", ".github/workflows/update.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取出 data 分支（原始資料層）
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git clone --depth 1 --branch data "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
+          else
+            mkdir -p data && cd data && git init -q -b data && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 單元測試
+        run: python -m unittest discover -s tests -v
+
+      - name: 爬取（只補缺的日期）
+        if: github.event_name != 'push'
+        run: |
+          python -m crawler.update --data data \
+            --days "${{ github.event.inputs.days || '10' }}" \
+            --max-requests "${{ github.event.inputs.max_requests || '200' }}" \
+            --revenue-months "${{ github.event.inputs.revenue_months || '3' }}"
+
+      - name: 產生網站與靜態 API
+        run: python tools/assemble.py data _site
+
+      - name: 存回 data 分支（只保留一個 commit，repo 不會越長越大）
+        if: github.event_name != 'push'
+        run: |
+          cd data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan snapshot
+          git add -A
+          git commit -q -m "data snapshot $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          git push -q -f origin snapshot:data
+
+      - name: 防止排程被停用（公開 repo 60 天沒活動會停排程）
+        if: github.event_name == 'schedule'
+        run: |
+          last=$(git log -1 --format=%ct origin/main 2>/dev/null || git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt $(( 40 * 86400 )) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            date -u +%Y-%m-%dT%H:%MZ > .keepalive
+            git add .keepalive && git commit -q -m "keepalive" && git push -q origin HEAD:main
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

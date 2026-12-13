@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+/data/
+/_site/
+/qa/out/
+.DS_Store
