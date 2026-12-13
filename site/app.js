@@ -194,7 +194,7 @@ async function home(m, token) {
   <section class="grid g-2" style="margin-top:14px">
     <div class="card"><h2>加權指數 日 K<span class="sub" id="tx-range"></span></h2>
       <div class="toolbar"><div class="seg" id="tx-seg">${['1M', '3M', '6M', '1Y', '全部'].map((x, i) => `<button data-r="${x}" class="${i === 2 ? 'on' : ''}">${x}</button>`).join('')}</div></div>
-      <div class="chartbox"><div class="legend" id="tx-leg"></div><div id="tx-chart" style="height:340px"></div></div></div>
+      <div class="chartbox"><div class="legend" id="tx-leg"></div><div id="tx-chart"></div></div></div>
     <div class="card"><h2>產業漲跌<span class="sub">市值加權・依成交值排序</span></h2><div class="sectors" id="sectors"></div></div>
   </section>
   <section class="grid g-2" style="margin-top:14px">

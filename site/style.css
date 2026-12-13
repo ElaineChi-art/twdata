@@ -221,3 +221,10 @@ details.more[open] summary::before{transform:rotate(90deg)}
   .stats .lab{font-size:10.5px;line-height:1.3}
   .stats .val{font-size:13.5px}
 }
+/* 讓同一列兩張卡片等高，圖表填滿 */
+.g-2 > .card{display:flex;flex-direction:column}
+.g-2 > .card > .chartbox{flex:1;display:flex;flex-direction:column}
+.g-2 > .card > .chartbox > #tx-chart{flex:1;min-height:340px}
+.g-2 > .card > .heat{flex:1;min-height:560px;height:auto}
+@media (max-width:1100px){ .g-2 > .card > .heat{flex:none;height:440px;min-height:0} }
+@media (max-width:720px){ .g-2 > .card > .heat{height:380px} }
