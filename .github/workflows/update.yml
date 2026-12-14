@@ -69,6 +69,11 @@ jobs:
           cd data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 覆蓋前先把舊的一版打上日期標籤，保留最近 7 版，爬錯時可以回到前幾天
+          if git rev-parse -q --verify HEAD >/dev/null; then
+            T="data-$(TZ=Asia/Taipei date '+%Y%m%d-%H%M')"; git tag -f "$T" HEAD && git push -q -f origin "refs/tags/$T" || echo "::warning::備份標籤失敗"
+            for t in $(git ls-remote --tags origin 'data-*' | awk '{print $2}' | sed 's#refs/tags/##' | sort -r | tail -n +8); do git push -q origin ":refs/tags/$t" || true; done
+          fi
           git checkout -q --orphan snapshot
           git add -A
           git commit -q -m "data snapshot $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
